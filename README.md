@@ -9,8 +9,9 @@ The goal of this project was to expand knowledge and the understanding of **Oper
 
 **Project Evolution:** Lime originally started as a strictly terminal-based utility using `ncurses`. It is currently undergoing a major architectural expansion to replace the terminal UI with a modern, graphical desktop interface built with **Qt Quick and QML**, while simultaneously expanding the backend capabilities to include deeper hardware metrics. 
 
-**NO AI-GENERATED C++ CODE**
-**QML GUI created with help of AI**
+**NO AI-GENERATED C++ CODE.**
+
+**QML GUI created with help of AI.**
 
 ## Key Features 
 - **Static Info:** Lists info about system (OS, kernel version, host name) and static info about CPU like vendor, model name and more.
