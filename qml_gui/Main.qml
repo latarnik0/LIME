@@ -7,6 +7,15 @@ Window {
     id: root
 
     readonly property var lime: typeof Lime !== "undefined" ? Lime : null
+    readonly property color limeBg: Qt.rgba(0.06, 0.10, 0.03, 0.82)
+    readonly property color limePanel: Qt.rgba(0.05, 0.09, 0.025, 0.62)
+    readonly property color limeText: "#D8F090"
+    readonly property color limeMuted: "#8AAA50"
+    readonly property color limeBorder: "#66486020"
+    readonly property color limeAccent: "#A8E800"
+    readonly property color limeAccentDim: "#3E6A10"
+    readonly property color limeRing: "#6A9A10"
+    readonly property string limeFontFamily: "Ubuntu Mono"
 
     width: 1000
     height: 1000
@@ -14,7 +23,7 @@ Window {
     minimumHeight: 320
     visible: true
     title: "lime"
-    color: Qt.rgba(0, 0, 0, 0.95)
+    color: root.limeBg
 
     function formatGiB(kb) {
         const n = Number(kb)
@@ -47,8 +56,8 @@ Window {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
             Layout.maximumHeight: 36
-            color: "transparent"
-            border.color: "#33FFFFFF"
+            color: root.limePanel
+            border.color: root.limeBorder
             border.width: 1
 
             RowLayout {
@@ -59,26 +68,30 @@ Window {
 
                 Text {
                     text: root.lime ? root.lime.hostname : "—"
-                    color: "#EAFCff"
+                    color: root.limeText
+                    font.family: root.limeFontFamily
                     font.pixelSize: 12
                     elide: Text.ElideRight
                     Layout.preferredWidth: 120
                 }
                 Text {
                     text: "up " + (root.lime ? root.lime.uptime : "—")
-                    color: "#7FA8B8"
+                    color: root.limeMuted
+                    font.family: root.limeFontFamily
                     font.pixelSize: 12
                 }
                 Text {
                     text: root.lime ? root.lime.battery : "—"
-                    color: "#7FA8B8"
+                    color: root.limeMuted
+                    font.family: root.limeFontFamily
                     font.pixelSize: 12
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
                 Text {
                     text: root.lime ? root.lime.kernelVersion : "—"
-                    color: "#7FA8B8"
+                    color: root.limeMuted
+                    font.family: root.limeFontFamily
                     font.pixelSize: 12
                     elide: Text.ElideLeft
                     horizontalAlignment: Text.AlignRight
@@ -100,8 +113,8 @@ Window {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    color: "transparent"
-                    border.color: "#33FFFFFF"
+                    color: root.limePanel
+                    border.color: root.limeBorder
                     border.width: 1
                     radius: 0
 
@@ -117,7 +130,8 @@ Window {
 
                             Text {
                                 text: "CPU " + (root.lime ? root.lime.cpuUsage.toFixed(0) : "—") + "%"
-                                color: "#EAFCff"
+                                color: root.limeText
+                                font.family: root.limeFontFamily
                                 font.pixelSize: 14
                                 Layout.fillWidth: true
                             }
@@ -128,7 +142,8 @@ Window {
                                             ? (root.lime.cpuFreqMhz / 1000).toFixed(2) + " GHz"
                                             : root.lime.cpuFreqMhz + " MHz"))
                                       : "—"
-                                color: "#7FA8B8"
+                                color: root.limeMuted
+                                font.family: root.limeFontFamily
                                 font.pixelSize: 12
                                 horizontalAlignment: Text.AlignRight
                             }
@@ -195,7 +210,7 @@ Window {
                                 DirectionalLight {
                                     eulerRotation.x: 0
                                     brightness: 1.4
-                                    ambientColor: "#334455"
+                                    ambientColor: "#2A3520"
                                 }
 
                                 Repeater3D {
@@ -223,7 +238,7 @@ Window {
                                             }
 
                                             materials: PrincipledMaterial {
-                                                baseColor: "#7FA8B8"
+                                                baseColor: root.limeRing
                                                 roughness: 0.25
                                                 metalness: 0.05
                                                 lighting: PrincipledMaterial.FragmentLighting
@@ -247,7 +262,8 @@ Window {
 
                             Text {
                                 text: "RAM " + (root.lime ? root.lime.ramUsage.toFixed(0) : "—") + "%"
-                                color: "#EAFCff"
+                                color: root.limeText
+                                font.family: root.limeFontFamily
                                 font.pixelSize: 14
                                 Layout.fillWidth: true
                             }
@@ -256,7 +272,8 @@ Window {
                                       ? (root.formatGiB(root.lime.ramUsedKb) + " / "
                                          + root.formatGiB(root.lime.ramTotalKb) + " GiB")
                                       : "—"
-                                color: "#7FA8B8"
+                                color: root.limeMuted
+                                font.family: root.limeFontFamily
                                 font.pixelSize: 12
                                 horizontalAlignment: Text.AlignRight
                             }
@@ -285,7 +302,8 @@ Window {
                                 text: root.lime && root.lime.gpuAvailable
                                       ? ("GPU " + root.lime.gpuUsage.toFixed(0) + "%")
                                       : "GPU N/A"
-                                color: "#EAFCff"
+                                color: root.limeText
+                                font.family: root.limeFontFamily
                                 font.pixelSize: 14
                                 Layout.fillWidth: true
                             }
@@ -297,7 +315,8 @@ Window {
                                          + "  ·  "
                                          + root.lime.gpuMemUsedMiB.toFixed(0) + " MiB")
                                       : "—"
-                                color: "#7FA8B8"
+                                color: root.limeMuted
+                                font.family: root.limeFontFamily
                                 font.pixelSize: 12
                                 horizontalAlignment: Text.AlignRight
                             }
@@ -325,8 +344,11 @@ Window {
                             downName: "wr"
                             upValue: root.lime ? root.lime.diskReadBps : 0
                             downValue: root.lime ? root.lime.diskWriteBps : 0
-                            upColor: "#5EC8D8"
-                            downColor: "#7FA8B8"
+                            upColor: root.limeAccent
+                            downColor: root.limeAccentDim
+                            titleColor: root.limeText
+                            axisColor: root.limeBorder
+                            fontFamily: root.limeFontFamily
                             statsSource: root.lime
                         }
 
@@ -338,8 +360,11 @@ Window {
                             downName: "tx"
                             upValue: root.lime ? root.lime.netRxBps : 0
                             downValue: root.lime ? root.lime.netTxBps : 0
-                            upColor: "#5EC8D8"
-                            downColor: "#7FA8B8"
+                            upColor: root.limeAccent
+                            downColor: "#A88800"
+                            titleColor: root.limeText
+                            axisColor: root.limeBorder
+                            fontFamily: root.limeFontFamily
                             statsSource: root.lime
                         }
                     }

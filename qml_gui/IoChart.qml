@@ -9,8 +9,11 @@ Item {
     property string downName: ""
     property real upValue: 0
     property real downValue: 0
-    property color upColor: "#5EC8D8"
-    property color downColor: "#7FA8B8"
+    property color upColor: "#A8E800"
+    property color downColor: "#3E6A10"
+    property color titleColor: "#D8F090"
+    property string fontFamily: "Ubuntu Mono"
+    property color axisColor: "#CC3A5518"
     property int maxSamples: 90
     property var statsSource: null
 
@@ -57,18 +60,21 @@ Item {
 
             Text {
                 text: root.title
-                color: "#EAFCff"
+                color: root.titleColor
+                font.family: root.fontFamily
                 font.pixelSize: 13
                 Layout.fillWidth: true
             }
             Text {
                 text: root.upName + " " + root.formatRate(root.upValue)
                 color: root.upColor
+                font.family: root.fontFamily
                 font.pixelSize: 11
             }
             Text {
                 text: root.downName + " " + root.formatRate(root.downValue)
                 color: root.downColor
+                font.family: root.fontFamily
                 font.pixelSize: 11
             }
         }
@@ -89,7 +95,7 @@ Item {
                 ctx.clearRect(0, 0, w, h)
 
                 var midY = h * 0.5
-                ctx.strokeStyle = "#33FFFFFF"
+                ctx.strokeStyle = root.axisColor
                 ctx.lineWidth = 1
                 ctx.beginPath()
                 ctx.moveTo(0, midY)
@@ -122,7 +128,7 @@ Item {
                     if (hist.length < 2)
                         return
                     ctx.strokeStyle = color
-                    ctx.lineWidth = 1.5
+                    ctx.lineWidth = 2
                     ctx.beginPath()
                     for (var j = 0; j < hist.length; ++j) {
                         var x = xAt(j, hist.length)

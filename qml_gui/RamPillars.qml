@@ -22,8 +22,8 @@ Item {
         x: -10000
         y: -10000
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#E82818" }
-            GradientStop { position: 1.0; color: "#F0D040" }
+            GradientStop { position: 0.0; color: "#98D000" }
+            GradientStop { position: 1.0; color: "#D4B010" }
         }
     }
 
@@ -73,22 +73,22 @@ Item {
             eulerRotation.x: -55
             eulerRotation.y: 30
             brightness: 1.45
-            color: "#FFF5E6"
-            ambientColor: "#3A3528"
+            color: "#F5FFE0"
+            ambientColor: "#2A3520"
         }
 
         DirectionalLight {
             eulerRotation.x: -25
             eulerRotation.y: -55
             brightness: 0.5
-            color: "#FFE8CC"
+            color: "#E8F8B0"
         }
 
         DirectionalLight {
             eulerRotation.x: -35
             eulerRotation.y: 140
             brightness: 0.35
-            color: "#FFD9A8"
+            color: "#D4E890"
         }
 
         PrincipledMaterial {
@@ -100,7 +100,7 @@ Item {
             emissiveMap: Texture {
                 sourceItem: pillarGradientSource
             }
-            emissiveFactor: Qt.vector3d(0.85, 0.55, 0.2)
+            emissiveFactor: Qt.vector3d(0.65, 0.9, 0.18)
             roughness: 0.32
             metalness: 0.28
             clearcoatAmount: 0.35
@@ -116,10 +116,12 @@ Item {
                                root.planeThickness / 100,
                                root.gridSide * root.spacing / 100)
             materials: PrincipledMaterial {
-                baseColor: "#1C1A18"
-                roughness: 0.95
+                baseColor: Qt.rgba(0.20, 0.30, 0.10, 0.55)
+                roughness: 0.92
                 metalness: 0
-                specularAmount: 0.15
+                opacity: 0.55
+                alphaMode: PrincipledMaterial.Blend
+                specularAmount: 0.2
                 lighting: PrincipledMaterial.FragmentLighting
             }
         }
