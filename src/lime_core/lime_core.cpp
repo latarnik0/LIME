@@ -7,12 +7,9 @@
 #include <fstream>
 #include <iostream>
 #include <map>
-#include <pwd.h>
 #include <regex>
 #include <set>
 #include <sstream>
-#include <sys/statvfs.h>
-#include <sys/types.h>
 #include <thread>
 #include <unistd.h>
 #include <unordered_map>
@@ -66,14 +63,6 @@ std::string trim_copy(std::string s)
 	if (start == std::string::npos)
 		return {};
 	return s.substr(start);
-}
-
-template <typename T>
-void push_history(std::vector<T> &hist, T value, std::size_t cap)
-{
-	hist.push_back(value);
-	if (hist.size() > cap)
-		hist.erase(hist.begin(), hist.begin() + static_cast<std::ptrdiff_t>(hist.size() - cap));
 }
 
 fs::path find_intel_drm_card()
@@ -578,53 +567,6 @@ void read_cpud(STATE &state, double dtSec)
 	}
 }
 
-void read_loadavg(STATE &state)
-{
-	std::ifstream in("/proc/loadavg");
-	if (!in.is_open())
-		return;
-	in >> state.load.one >> state.load.five >> state.load.fifteen;
-}
-
-void read_stat_extras(STATE &state)
-{
-	std::ifstream data("/proc/stat");
-	if (!data.is_open())
-		return;
-
-	std::string line;
-	while (std::getline(data, line))
-	{
-		std::stringstream ss(line);
-		std::string label;
-		ss >> label;
-		if (label == "intr")
-		{
-			ss >> state.proc.interrupts;
-		}
-		else if (label == "ctxt")
-		{
-			ss >> state.proc.contextSwitches;
-		}
-		else if (label == "btime")
-		{
-			ss >> state.proc.bootTime;
-		}
-		else if (label == "processes")
-		{
-			ss >> state.proc.allProcs;
-		}
-		else if (label == "procs_running")
-		{
-			ss >> state.proc.runningProcs;
-		}
-		else if (label == "procs_blocked")
-		{
-			ss >> state.proc.blockedProcs;
-		}
-	}
-}
-
 void read_uptime(STATE &state)
 {
 	std::ifstream infoUptime("/proc/uptime");
@@ -643,51 +585,6 @@ void read_uptime(STATE &state)
 	raw %= 3600;
 	state.proc.uptimeM = static_cast<int>(raw / 60);
 	state.proc.uptimeS = static_cast<int>(raw % 60);
-}
-
-void count_threads(STATE &state)
-{
-	state.psaux.kthrd = 0;
-	state.psaux.uthrd = 0;
-
-	try
-	{
-		for (const auto &entryP : fs::directory_iterator("/proc"))
-		{
-			if (!entryP.is_directory())
-				continue;
-
-			const std::string nameP = entryP.path().filename().string();
-			if (!is_number(nameP))
-				continue;
-
-			const fs::path taskPath = entryP.path() / "task";
-			if (!fs::exists(taskPath))
-				continue;
-
-			try
-			{
-				for (const auto &entryT : fs::directory_iterator(taskPath))
-				{
-					std::ifstream cmd(entryT.path() / "cmdline");
-					if (!cmd.is_open())
-						continue;
-
-					if (cmd.peek() == std::ifstream::traits_type::eof())
-						state.psaux.kthrd++;
-					else
-						state.psaux.uthrd++;
-				}
-			}
-			catch (const fs::filesystem_error &)
-			{
-				continue;
-			}
-		}
-	}
-	catch (const fs::filesystem_error &)
-	{
-	}
 }
 
 void read_network(STATE &state, double dtSec)
@@ -760,45 +657,6 @@ void read_sysinfo(STATE &state)
 	state.sys.os = trim_copy(state.sys.os);
 	state.sys.kver = trim_copy(state.sys.kver);
 	state.sys.hostname = trim_copy(state.sys.hostname);
-}
-
-void read_disks(STATE &state)
-{
-	state.disks.filesystems.clear();
-	std::ifstream data("/proc/mounts");
-	if (!data.is_open())
-	{
-		std::cerr << "Cannot open file mounts\n";
-		return;
-	}
-
-	static const std::regex devCheck("^/dev/(sd|nvme|vd|mmcblk|hd).+");
-	std::string line;
-	std::set<std::string> seenMounts;
-
-	while (std::getline(data, line))
-	{
-		std::stringstream ss(line);
-		FileSystemInfo fsInfo;
-		ss >> fsInfo.device >> fsInfo.mountPoint >> fsInfo.fsType;
-		if (!std::regex_match(fsInfo.device, devCheck))
-			continue;
-		if (!seenMounts.insert(fsInfo.mountPoint).second)
-			continue;
-
-		struct statvfs stat
-		{
-		};
-		if (statvfs(fsInfo.mountPoint.c_str(), &stat) != 0)
-			continue;
-
-		fsInfo.total = static_cast<unsigned long long>(stat.f_blocks) * stat.f_frsize;
-		fsInfo.available = static_cast<unsigned long long>(stat.f_bavail) * stat.f_frsize;
-		fsInfo.used = fsInfo.total - static_cast<unsigned long long>(stat.f_bfree) * stat.f_frsize;
-		if (fsInfo.total > 0)
-			fsInfo.usage = static_cast<float>(fsInfo.used) * 100.0f / static_cast<float>(fsInfo.total);
-		state.disks.filesystems.push_back(fsInfo);
-	}
 }
 
 void read_disk_rw(STATE &state, double dtSec)
@@ -991,78 +849,6 @@ void read_gpu(STATE &state, double dtSec)
 	state.gpu.memUsedMiB = static_cast<float>(memKiB / 1024.0);
 }
 
-void read_power(STATE &state, double dtSec)
-{
-	if (dtSec <= 0.0)
-		dtSec = 1.0;
-
-	std::unordered_map<std::string, POWER_DOMAIN> prev;
-	for (const auto &d : state.power.domains)
-		prev[d.path] = d;
-
-	state.power.domains.clear();
-	state.power.available = false;
-	state.power.packageWatts = 0.0f;
-	state.power.coreWatts = 0.0f;
-	state.power.uncoreWatts = 0.0f;
-	state.caps.hasRapl = false;
-
-	const fs::path raplRoot = "/sys/class/powercap";
-	if (!fs::exists(raplRoot))
-		return;
-
-	for (const auto &entry : fs::directory_iterator(raplRoot))
-	{
-		const std::string name = entry.path().filename().string();
-		if (name.rfind("intel-rapl", 0) != 0)
-			continue;
-
-		const fs::path energyPath = entry.path() / "energy_uj";
-		if (!fs::exists(energyPath))
-			continue;
-
-		std::string domainName;
-		read_first_line(entry.path() / "name", domainName);
-		domainName = trim_copy(domainName);
-
-		unsigned long long energy = 0;
-		std::ifstream in(energyPath);
-		if (!in.is_open())
-			continue;
-		in >> energy;
-		if (!in && !in.eof())
-			continue;
-
-		POWER_DOMAIN domain;
-		domain.name = domainName.empty() ? name : domainName;
-		domain.path = entry.path().string();
-		domain.prevEnergyUj = energy;
-
-		const auto it = prev.find(domain.path);
-		if (it != prev.end() && it->second.hasPrev)
-		{
-			const double deltaUj = static_cast<double>(energy - it->second.prevEnergyUj);
-			domain.watts = static_cast<float>((deltaUj / 1'000'000.0) / dtSec);
-			domain.hasPrev = true;
-			state.power.available = true;
-			state.caps.hasRapl = true;
-		}
-		else
-		{
-			domain.hasPrev = true; // seed for next sample
-		}
-
-		if (domain.name == "package-0" || domain.name.find("package") != std::string::npos)
-			state.power.packageWatts = domain.watts;
-		else if (domain.name == "core")
-			state.power.coreWatts = domain.watts;
-		else if (domain.name == "uncore")
-			state.power.uncoreWatts = domain.watts;
-
-		state.power.domains.push_back(domain);
-	}
-}
-
 void read_battery(STATE &state)
 {
 	state.battery = BATTERY_INFO{};
@@ -1124,147 +910,6 @@ void read_battery(STATE &state)
 	}
 }
 
-void update_history(STATE &state)
-{
-	push_history(state.history.cpu, state.cpud.smoothUsage, HISTORY::CAPACITY);
-	push_history(state.history.mem, state.mem.usg, HISTORY::CAPACITY);
-	push_history(state.history.gpu, state.gpu.usage, HISTORY::CAPACITY);
-	push_history(state.history.packagePower, state.power.packageWatts, HISTORY::CAPACITY);
-}
-
-bool parse_status(const std::string &pidStr, PROCESS &p)
-{
-	std::ifstream statusData("/proc/" + pidStr + "/status");
-	if (!statusData.is_open())
-		return false;
-
-	std::string line;
-	int ruid = 0;
-	while (std::getline(statusData, line))
-	{
-		std::stringstream ss(line);
-		std::string key;
-		ss >> key;
-		if (key != "Uid:")
-			continue;
-		ss >> ruid;
-		break;
-	}
-
-	struct passwd *userInfo = getpwuid(static_cast<uid_t>(ruid));
-	if (userInfo != nullptr)
-		p.user = userInfo->pw_name;
-	else
-		p.user = std::to_string(ruid);
-	return true;
-}
-
-bool parse_stat(const std::string &pidStr, PROCESS &p)
-{
-	std::ifstream statData("/proc/" + pidStr + "/stat");
-	if (!statData.is_open())
-		return false;
-
-	std::string line;
-	if (!std::getline(statData, line))
-		return false;
-
-	const auto commStart = line.find('(');
-	const auto commEnd = line.rfind(')');
-	if (commStart == std::string::npos || commEnd == std::string::npos || commEnd <= commStart)
-		return false;
-
-	std::stringstream ss(line.substr(commEnd + 2));
-	std::string ignore;
-	ss >> p.RSZ;
-	for (int i = 0; i < 10; ++i)
-		ss >> ignore;
-	ss >> p.utime >> p.stime >> ignore >> ignore >> p.priority >> p.nice;
-	return true;
-}
-
-bool parse_statm(const std::string &pidStr, PROCESS &p)
-{
-	std::ifstream statmData("/proc/" + pidStr + "/statm");
-	if (!statmData.is_open())
-		return false;
-
-	statmData >> p.memSize >> p.memResident >> p.memShared;
-	const unsigned long long pageSize = static_cast<unsigned long long>(sysconf(_SC_PAGESIZE));
-	p.memSize = (p.memSize * pageSize) / 1024ULL;
-	p.memResident = (p.memResident * pageSize) / 1024ULL;
-	p.memShared = (p.memShared * pageSize) / 1024ULL;
-	return true;
-}
-
-bool parse_cmdline(const std::string &pidStr, PROCESS &p)
-{
-	std::ifstream cmdlineData("/proc/" + pidStr + "/cmdline");
-	if (!cmdlineData.is_open())
-		return false;
-
-	std::string line;
-	if (!std::getline(cmdlineData, line))
-	{
-		p.command.clear();
-		return true;
-	}
-
-	for (char &c : line)
-	{
-		if (c == '\0')
-			c = ' ';
-	}
-	p.command = trim_copy(line);
-	return true;
-}
-
-void calc_proc_cpu(STATE &state)
-{
-	if (state.cpud.deltaTotal == 0)
-		return;
-
-	const int cores = std::max(1, state.cpus.cores);
-	std::unordered_map<int, unsigned long long> prevRuntime;
-	prevRuntime.reserve(state.pPrev.size() * 2 + 1);
-	for (const auto &prev : state.pPrev)
-		prevRuntime[prev.pid] = prev.utime + prev.stime;
-
-	for (auto &curr : state.pCurr)
-	{
-		const auto it = prevRuntime.find(curr.pid);
-		if (it == prevRuntime.end())
-			continue;
-		const unsigned long long currRuntime = curr.utime + curr.stime;
-		const unsigned long long diff = currRuntime - it->second;
-		curr.cpupercent = static_cast<float>(diff) * 100.0f * static_cast<float>(cores) /
-		                  static_cast<float>(state.cpud.deltaTotal);
-	}
-}
-
-void update_proc(STATE &state)
-{
-	state.pPrev = state.pCurr;
-	state.pCurr.clear();
-
-	for (const auto &entryP : fs::directory_iterator("/proc"))
-	{
-		if (!entryP.is_directory())
-			continue;
-		const std::string pidStr = entryP.path().filename().string();
-		if (!is_number(pidStr))
-			continue;
-
-		PROCESS p;
-		p.pid = std::stoi(pidStr);
-		parse_cmdline(pidStr, p);
-		parse_stat(pidStr, p);
-		parse_status(pidStr, p);
-		parse_statm(pidStr, p);
-		state.pCurr.push_back(std::move(p));
-	}
-}
-
 void gather_data(STATE &state, std::mutex &m, std::atomic<bool> &run, int intervalMs)
 {
 	STATE temp;
@@ -1282,8 +927,6 @@ void gather_data(STATE &state, std::mutex &m, std::atomic<bool> &run, int interv
 	read_network(temp, 1.0);
 	read_disk_rw(temp, 1.0);
 	read_gpu(temp, 1.0);
-	read_power(temp, 1.0);
-	update_proc(temp);
 
 	while (run.load())
 	{
@@ -1294,23 +937,15 @@ void gather_data(STATE &state, std::mutex &m, std::atomic<bool> &run, int interv
 
 		read_uptime(temp);
 		read_mem(temp);
-		read_loadavg(temp);
-		read_stat_extras(temp);
-		count_threads(temp);
-		read_disks(temp);
 		read_sensors(temp);
 		read_cpu_temp(temp);
 		read_cpu_freqs(temp);
 		read_battery(temp);
 
-		update_proc(temp);
 		read_cpud(temp, temp.sampleDtSec);
 		read_network(temp, temp.sampleDtSec);
 		read_disk_rw(temp, temp.sampleDtSec);
 		read_gpu(temp, temp.sampleDtSec);
-		read_power(temp, temp.sampleDtSec);
-		calc_proc_cpu(temp);
-		update_history(temp);
 
 		{
 			std::lock_guard<std::mutex> lock(m);

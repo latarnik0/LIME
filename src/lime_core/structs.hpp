@@ -2,7 +2,6 @@
 #include <string>
 #include <vector>
 #include <cstdint>
-#include <cstddef>
 
 struct MEMORY_INFO
 {
@@ -55,29 +54,10 @@ struct CPU_DYNAMIC_INFO
 	std::vector<CPU_CORE_DYNAMIC> cores;
 };
 
-struct LOAD_AVG
-{
-	float one = 0.0f;
-	float five = 0.0f;
-	float fifteen = 0.0f;
-};
-
 struct PROCESS_INFO
 {
-	unsigned long long interrupts = 0;
-	unsigned long long contextSwitches = 0;
-	unsigned long long bootTime = 0;
-	int allProcs = 0;
-	int runningProcs = 0;
-	int blockedProcs = 0;
 	long uptimeRaw = 0;
 	int uptimeH = 0, uptimeM = 0, uptimeS = 0;
-};
-
-struct PSAUX
-{
-	int kthrd = 0;
-	int uthrd = 0;
 };
 
 struct NET_IFACE
@@ -106,17 +86,6 @@ struct SYSINFO
 	std::string hostname;
 };
 
-struct FileSystemInfo
-{
-	std::string device;
-	std::string mountPoint;
-	std::string fsType;
-	unsigned long long total = 0;
-	unsigned long long used = 0;
-	unsigned long long available = 0;
-	float usage = 0.0f;
-};
-
 struct DISK_DEVICE_IO
 {
 	std::string device;
@@ -130,26 +99,9 @@ struct DISK_DEVICE_IO
 
 struct DISK_INFO
 {
-	std::vector<FileSystemInfo> filesystems;
 	std::vector<DISK_DEVICE_IO> devices;
 	double readBps = 0.0;
 	double writeBps = 0.0;
-};
-
-struct PROCESS
-{
-	int pid = 0;
-	std::string user = "N/A";
-	std::string command;
-	char RSZ = '?';
-	unsigned long long utime = 0;
-	unsigned long long stime = 0;
-	int priority = 0;
-	int nice = 0;
-	unsigned long long memSize = 0;
-	unsigned long long memResident = 0;
-	unsigned long long memShared = 0;
-	float cpupercent = 0.0f;
 };
 
 enum class SensorKind
@@ -184,24 +136,6 @@ struct GPU_INFO
 	bool hasPrevRc6 = false;
 };
 
-struct POWER_DOMAIN
-{
-	std::string name;
-	std::string path;
-	unsigned long long prevEnergyUj = 0;
-	bool hasPrev = false;
-	float watts = 0.0f;
-};
-
-struct POWER_INFO
-{
-	bool available = false;
-	float packageWatts = 0.0f;
-	float coreWatts = 0.0f;
-	float uncoreWatts = 0.0f;
-	std::vector<POWER_DOMAIN> domains;
-};
-
 struct BATTERY_INFO
 {
 	bool available = false;
@@ -217,19 +151,9 @@ struct BATTERY_INFO
 	bool acOnline = false;
 };
 
-struct HISTORY
-{
-	static constexpr std::size_t CAPACITY = 180;
-	std::vector<float> cpu;
-	std::vector<float> mem;
-	std::vector<float> gpu;
-	std::vector<float> packagePower;
-};
-
 struct CAPABILITIES
 {
 	bool hasGpu = false;
-	bool hasRapl = false;
 	bool hasBattery = false;
 	bool hasFans = false;
 };
@@ -240,18 +164,12 @@ struct STATE
 	CPU_STATIC_INFO cpus;
 	CPU_DYNAMIC_INFO cpud;
 	PROCESS_INFO proc;
-	LOAD_AVG load;
 	DISK_INFO disks;
-	PSAUX psaux;
 	NETWORK net;
 	SYSINFO sys;
 	GPU_INFO gpu;
-	POWER_INFO power;
 	BATTERY_INFO battery;
 	CAPABILITIES caps;
-	HISTORY history;
-	std::vector<PROCESS> pCurr;
-	std::vector<PROCESS> pPrev;
 	std::vector<SENSOR_READING> sensors;
 	int cpuTemp = 0;
 	double sampleDtSec = 1.0;
