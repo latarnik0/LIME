@@ -68,4 +68,39 @@ void LimeQmlController::applyState(const STATE &s)
 	m_netTxBps = s.net.txBps;
 	m_diskReadBps = s.disks.readBps;
 	m_diskWriteBps = s.disks.writeBps;
+
+	m_ramUsage = s.mem.usg;
+	m_ramTotalKb = static_cast<double>(s.mem.totKb);
+	m_ramUsedKb = (s.mem.totKb > 0 && s.mem.avKb < s.mem.totKb)
+	                  ? static_cast<double>(s.mem.totKb - s.mem.avKb)
+	                  : 0.0;
+
+	m_ramPillarHeights.clear();
+	m_ramPillarHeights.reserve(NUMBER_OF_PILLARS);
+	for (int y = 0; y < PILLAR_GRID_SIDE; ++y)
+	{
+		for (int x = 0; x < PILLAR_GRID_SIDE; ++x)
+		{
+			double height = 0.0;
+			if (y < static_cast<int>(s.mem.pillarPlain.size()) &&
+			    x < static_cast<int>(s.mem.pillarPlain[static_cast<std::size_t>(y)].size()))
+				height = s.mem.pillarPlain[static_cast<std::size_t>(y)][static_cast<std::size_t>(x)];
+			m_ramPillarHeights.push_back(height);
+		}
+	}
+
+	m_gpuAvailable = s.gpu.available;
+	m_gpuUsage = s.gpu.usage;
+	m_gpuFreqMhz = s.gpu.freqMhz;
+	m_gpuMemUsedMiB = s.gpu.memUsedMiB;
+}
+
+int LimeQmlController::ramGridSide() const
+{
+	return PILLAR_GRID_SIDE;
+}
+
+int LimeQmlController::ramPillarMax() const
+{
+	return MAX_HEIGHT_OF_PILLAR;
 }

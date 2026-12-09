@@ -4,10 +4,11 @@
 #include <atomic>
 #include <vector>
 
-static constexpr int NUMBER_OF_PILLARS = 625;
-static constexpr int MAX_HEIGHT_OF_PILLAR = 8000;
+static constexpr std::int64_t PILLAR_GRID_SIDE = 16;
+static constexpr std::int64_t NUMBER_OF_PILLARS = PILLAR_GRID_SIDE * PILLAR_GRID_SIDE;
+static constexpr std::int64_t MAX_HEIGHT_OF_PILLAR = 8000;
 
-std::vector<std::vector<uint64_t>> distributeRemainingLoad(STATE &state); 
+std::vector<std::vector<double>> distributeRemainingLoad(STATE &state); 
 void read_mem(STATE &state);
 void read_cpus(STATE &state);
 void read_cpud(STATE &state, double dtSec);

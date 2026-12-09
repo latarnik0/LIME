@@ -21,8 +21,8 @@ struct MEMORY_INFO
 
 	std::uint64_t fullyUsedPillars = 0;
 	std::uint64_t partiallyUsedPillars = 0;
-	std::uint64_t remainingLoad = 0;
-	std::vector<std::vector<uint64_t>> pillarPlain = {};
+	double remainingLoad = 0.0;
+	std::vector<std::vector<double>> pillarPlain = {};
 };
 
 struct CPU_STATIC_INFO

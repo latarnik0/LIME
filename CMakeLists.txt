@@ -28,6 +28,10 @@ set_source_files_properties(qml_gui/Main.qml
     PROPERTIES QT_RESOURCE_ALIAS "Main.qml")
 set_source_files_properties(qml_gui/IoChart.qml
     PROPERTIES QT_RESOURCE_ALIAS "IoChart.qml")
+set_source_files_properties(qml_gui/RamPillars.qml
+    PROPERTIES QT_RESOURCE_ALIAS "RamPillars.qml")
+set_source_files_properties(qml_gui/GpuSphere.qml
+    PROPERTIES QT_RESOURCE_ALIAS "GpuSphere.qml")
 
 qt_add_qml_module(${PROJECT_NAME}
     URI LimeModule
@@ -35,6 +39,8 @@ qt_add_qml_module(${PROJECT_NAME}
     QML_FILES
         qml_gui/Main.qml
         qml_gui/IoChart.qml
+        qml_gui/RamPillars.qml
+        qml_gui/GpuSphere.qml
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE

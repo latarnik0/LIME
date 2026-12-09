@@ -15,6 +15,13 @@ Window {
     visible: true
     title: "lime"
     color: Qt.rgba(0, 0, 0, 0.95)
+
+    function formatGiB(kb) {
+        const n = Number(kb)
+        if (!Number.isFinite(n))
+            return "—"
+        return (n / 1048576).toFixed(1)
+    }
     flags: Qt.Window | Qt.FramelessWindowHint
 
     MouseArea {
@@ -225,6 +232,82 @@ Window {
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    ColumnLayout {
+                        visible: index === 1
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: "RAM " + (root.lime ? root.lime.ramUsage.toFixed(0) : "—") + "%"
+                                color: "#EAFCff"
+                                font.pixelSize: 14
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: root.lime
+                                      ? (root.formatGiB(root.lime.ramUsedKb) + " / "
+                                         + root.formatGiB(root.lime.ramTotalKb) + " GiB")
+                                      : "—"
+                                color: "#7FA8B8"
+                                font.pixelSize: 12
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+
+                        RamPillars {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            heights: root.lime ? root.lime.ramPillarHeights : []
+                            gridSide: root.lime ? root.lime.ramGridSide : 16
+                            maxHeight: root.lime ? root.lime.ramPillarMax : 8000
+                        }
+                    }
+
+                    ColumnLayout {
+                        visible: index === 2
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: root.lime && root.lime.gpuAvailable
+                                      ? ("GPU " + root.lime.gpuUsage.toFixed(0) + "%")
+                                      : "GPU N/A"
+                                color: "#EAFCff"
+                                font.pixelSize: 14
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: root.lime && root.lime.gpuAvailable
+                                      ? ((root.lime.gpuFreqMhz >= 1000
+                                          ? (root.lime.gpuFreqMhz / 1000).toFixed(2) + " GHz"
+                                          : root.lime.gpuFreqMhz + " MHz")
+                                         + "  ·  "
+                                         + root.lime.gpuMemUsedMiB.toFixed(0) + " MiB")
+                                      : "—"
+                                color: "#7FA8B8"
+                                font.pixelSize: 12
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+
+                        GpuSphere {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            usage: root.lime ? root.lime.gpuUsage : 0
+                            available: root.lime ? root.lime.gpuAvailable : false
                         }
                     }
 

@@ -119,9 +119,86 @@ fs::path find_intel_drm_card()
 
 } // namespace
 
-std::vector<std::vector<uint64_t>> distributeRemainingLoad(STATE &state)
+void fillPillarHeights(double usedLoad, std::uint64_t &fullyUsed, std::uint64_t &partiallyUsed,
+                       double &remainingLoad, std::vector<double> &heights)
 {
+	heights.clear();
+	heights.resize(NUMBER_OF_PILLARS, 0.0);
+	fullyUsed = 0;
+	partiallyUsed = 0;
+	remainingLoad = 0.0;
 
+	if (!std::isfinite(usedLoad) || usedLoad <= 0.0)
+		return;
+
+	const double total = NUMBER_OF_PILLARS * MAX_HEIGHT_OF_PILLAR;
+	if (usedLoad > total)
+		usedLoad = total;
+
+	double numberOfFullPillarsDouble = std::floor(usedLoad / MAX_HEIGHT_OF_PILLAR);
+	double rem = usedLoad - numberOfFullPillarsDouble * MAX_HEIGHT_OF_PILLAR;
+	if (rem < 0.001)
+		rem = 0.0;
+	else if (rem > MAX_HEIGHT_OF_PILLAR - 0.001)
+	{
+		rem = 0.0;
+		numberOfFullPillarsDouble += 1.0;
+	}
+	if (numberOfFullPillarsDouble > NUMBER_OF_PILLARS)
+	{
+		numberOfFullPillarsDouble = NUMBER_OF_PILLARS;
+		rem = 0.0;
+	}
+
+	const std::int64_t numberOfFullPillarsInt64 = numberOfFullPillarsDouble;
+	fullyUsed = numberOfFullPillarsInt64;
+	remainingLoad = rem;
+	partiallyUsed = (rem > 0.0 && numberOfFullPillarsInt64 < NUMBER_OF_PILLARS)
+	                    ? NUMBER_OF_PILLARS - numberOfFullPillarsInt64
+	                    : 0;
+
+	for (std::int64_t k = 0; k < numberOfFullPillarsInt64; ++k)
+		heights[k] = MAX_HEIGHT_OF_PILLAR;
+
+	const std::int64_t rest = NUMBER_OF_PILLARS - numberOfFullPillarsInt64;
+	if (rest <= 0 || rem <= 0.0)
+		return;
+
+	double sumW = 0.0;
+	std::vector<double> weights(rest);
+	for (std::int64_t i = 0; i < rest; ++i)
+	{
+		weights[i] = rest - i;
+		sumW += weights[i];
+	}
+	if (!(sumW > 0.0))
+		return;
+
+	for (std::int64_t i = 0; i < rest; ++i)
+		heights[numberOfFullPillarsInt64 + i] = rem * weights[i] / sumW;
+}
+
+std::vector<std::vector<double>> distributeRemainingLoad(STATE &state)
+{
+	auto &mem = state.mem;
+	const double totalLoad = NUMBER_OF_PILLARS * MAX_HEIGHT_OF_PILLAR;
+	double usedLoad = 0.0;
+
+	if (mem.totKb > 0 && mem.avKb < mem.totKb)
+	{
+		const double usedKb = static_cast<double>(mem.totKb - mem.avKb);
+		usedLoad = (usedKb / static_cast<double>(mem.totKb)) * totalLoad;
+		if (usedLoad > totalLoad)
+			usedLoad = totalLoad;
+	}
+
+	std::vector<double> flat;
+	fillPillarHeights(usedLoad, mem.fullyUsedPillars, mem.partiallyUsedPillars, mem.remainingLoad, flat);
+
+	mem.pillarPlain.assign(PILLAR_GRID_SIDE, std::vector<double>(PILLAR_GRID_SIDE, 0.0));
+	for (std::int64_t k = 0; k < NUMBER_OF_PILLARS; ++k)
+		mem.pillarPlain[k / PILLAR_GRID_SIDE][k % PILLAR_GRID_SIDE] = flat[k];
+	return mem.pillarPlain;
 }
 
 bool is_number(const std::string &s)
@@ -336,17 +413,20 @@ void read_mem(STATE &state)
 
 	if (state.mem.totKb > 0)
 	{
-		state.mem.usg = static_cast<float>((state.mem.totKb - state.mem.avKb) * 100.0) /
-		                static_cast<float>(state.mem.totKb);
-		// RAM usage visualization
-		state.mem.fullyUsedPillars = ((state.mem.totKb - state.mem.avKb) * 1000) / MAX_HEIGHT_OF_PILLAR;
-		state.mem.partiallyUsedPillars = NUMBER_OF_PILLARS - state.mem.fullyUsedPillars;
-		state.mem.remainingLoad = ((state.mem.totKb - state.mem.avKb) * 1000) % MAX_HEIGHT_OF_PILLAR;
-		
+		if (state.mem.avKb >= state.mem.totKb)
+			state.mem.usg = 0.0f;
+		else
+			state.mem.usg = static_cast<float>((state.mem.totKb - state.mem.avKb) * 100.0) /
+			                static_cast<float>(state.mem.totKb);
+		distributeRemainingLoad(state);
 	}
 	else
 	{
 		state.mem.usg = 0.0f;
+		state.mem.fullyUsedPillars = 0;
+		state.mem.partiallyUsedPillars = 0;
+		state.mem.remainingLoad = 0.0;
+		state.mem.pillarPlain.clear();
 	}
 	
 	if(state.mem.swaptKb > 0)
