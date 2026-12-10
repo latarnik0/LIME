@@ -1,7 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick3D
-import QtQuick3D.Helpers
 
 Window {
     id: root
@@ -149,104 +147,11 @@ Window {
                             }
                         }
 
-                        Item {
-                            id: orbitHost
+                        CpuToruses {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-
-                            readonly property var coreUsages: root.lime ? root.lime.perCoreUsage : []
-                            readonly property int coreCount: coreUsages.length
-                            readonly property real maxRadius: 78
-                            readonly property real minRadius: coreCount > 1 ? 22 : 55
-                            readonly property real radiusStep: coreCount > 1
-                                                               ? (maxRadius - minRadius) / (coreCount - 1)
-                                                               : 0
-                            property var ringAngles: []
-
-                            FrameAnimation {
-                                running: orbitHost.coreCount > 0
-                                onTriggered: {
-                                    const count = orbitHost.coreCount
-                                    const usages = orbitHost.coreUsages
-                                    const dt = frameTime
-                                    const minDegPerSec = 25
-                                    const maxDegPerSec = 320
-                                    let angles = orbitHost.ringAngles.length === count
-                                                 ? orbitHost.ringAngles.slice()
-                                                 : Array(count).fill(0)
-                                    for (let i = 0; i < count; ++i) {
-                                        const raw = (usages && i < usages.length)
-                                                    ? Number(usages[i])
-                                                    : 0
-                                        const usage = Number.isFinite(raw)
-                                                      ? Math.max(0, Math.min(100, raw))
-                                                      : 0
-                                        const t = Math.pow(usage / 100, 1.2)
-                                        const speed = minDegPerSec
-                                                      + (maxDegPerSec - minDegPerSec) * t
-                                        angles[i] = (angles[i] + speed * dt) % 360
-                                    }
-                                    orbitHost.ringAngles = angles
-                                }
-                            }
-
-                            View3D {
-                                anchors.fill: parent
-                                camera: orbitCamera
-
-                                environment: SceneEnvironment {
-                                    clearColor: "transparent"
-                                    backgroundMode: SceneEnvironment.Transparent
-                                    antialiasingMode: SceneEnvironment.MSAA
-                                    antialiasingQuality: SceneEnvironment.High
-                                }
-
-                                PerspectiveCamera {
-                                    id: orbitCamera
-                                    position: Qt.vector3d(0, 160, 125)
-                                    eulerRotation.x: -50
-                                }
-
-                                DirectionalLight {
-                                    eulerRotation.x: 0
-                                    brightness: 1.4
-                                    ambientColor: "#2A3520"
-                                }
-
-                                Repeater3D {
-                                    model: orbitHost.coreCount
-
-                                    Node {
-                                        eulerRotation.x: orbitHost.coreCount > 0
-                                                         ? index * 180 / orbitHost.coreCount
-                                                         : 0
-                                        eulerRotation.y: orbitHost.coreCount > 0
-                                                         ? index * 360 / orbitHost.coreCount
-                                                         : 0
-
-                                        Model {
-                                            eulerRotation.z: index < orbitHost.ringAngles.length
-                                                             ? orbitHost.ringAngles[index]
-                                                             : 0
-
-                                            geometry: TorusGeometry {
-                                                radius: orbitHost.minRadius
-                                                        + index * orbitHost.radiusStep
-                                                tubeRadius: 1.1
-                                                rings: 72
-                                                segments: 16
-                                            }
-
-                                            materials: PrincipledMaterial {
-                                                baseColor: root.limeRing
-                                                roughness: 0.25
-                                                metalness: 0.05
-                                                lighting: PrincipledMaterial.FragmentLighting
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            coreUsages: root.lime ? root.lime.perCoreUsage : []
+                            ringColor: root.limeRing
                         }
                     }
 

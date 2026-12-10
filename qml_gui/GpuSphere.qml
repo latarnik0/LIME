@@ -9,12 +9,13 @@ Item {
     property bool available: false
 
     property real displayUsage: 0
+    property real softGlowLastT: -1
+    property real softGlowPaintAccum: 0
 
     readonly property real t: available
                               ? Math.max(0, Math.min(1, displayUsage / 100))
                               : 0
     readonly property real coreScale: 0.85 + t * 0.35
-    readonly property real haloScale: 1.55 + t * 0.65
     readonly property real emissiveStrength: available ? (0.18 + t * 1.25) : 0.04
     readonly property real lightBrightness: available ? (0.3 + t * 3.2) : 0.1
     readonly property color glowColor: Qt.rgba(
@@ -33,6 +34,15 @@ Item {
                            : 0
             const k = Math.min(1, frameTime * 2)
             root.displayUsage = root.displayUsage + (target - root.displayUsage) * k
+
+            root.softGlowPaintAccum += frameTime
+            if (root.softGlowPaintAccum < 1 / 12)
+                return
+            root.softGlowPaintAccum = 0
+            if (Math.abs(root.t - root.softGlowLastT) < 0.01)
+                return
+            root.softGlowLastT = root.t
+            softGlow.requestPaint()
         }
     }
 
@@ -47,7 +57,7 @@ Item {
     Canvas {
         id: softGlow
         anchors.centerIn: parent
-        width: Math.min(parent.width, parent.height) * (1.05 + root.t * 0.2)
+        width: Math.min(parent.width, parent.height) * 1.25
         height: width
         opacity: root.softGlowOpacity
         antialiasing: true
@@ -55,11 +65,6 @@ Item {
 
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
-        Connections {
-            target: root
-            function onTChanged() { softGlow.requestPaint() }
-            function onGlowColorChanged() { softGlow.requestPaint() }
-        }
 
         onPaint: {
             const ctx = getContext("2d")
@@ -92,23 +97,20 @@ Item {
             clearColor: "transparent"
             backgroundMode: SceneEnvironment.Transparent
             antialiasingMode: SceneEnvironment.MSAA
-            antialiasingQuality: SceneEnvironment.VeryHigh
-            fxaaEnabled: true
+            antialiasingQuality: SceneEnvironment.Medium
+            fxaaEnabled: false
 
             glowEnabled: true
-            glowQualityHigh: true
-            glowUseBicubicUpscale: true
+            glowQualityHigh: false
+            glowUseBicubicUpscale: false
             glowBlendMode: ExtendedSceneEnvironment.GlowBlendMode.Screen
             glowHDRMinimumValue: 0.22
             glowHDRMaximumValue: 6
-            glowBloom: 0.08 + root.t * 0.25
-            glowIntensity: 0.18 + root.t * 0.45
+            glowBloom: 0.04 + root.t * 0.12
+            glowIntensity: 0.1 + root.t * 0.22
             glowStrength: 0.75 + root.t * 0.55
             glowLevel: ExtendedSceneEnvironment.GlowLevel.Two
                        | ExtendedSceneEnvironment.GlowLevel.Three
-                       | ExtendedSceneEnvironment.GlowLevel.Four
-                       | ExtendedSceneEnvironment.GlowLevel.Five
-                       | ExtendedSceneEnvironment.GlowLevel.Six
         }
 
         PerspectiveCamera {
@@ -147,23 +149,6 @@ Item {
                     root.glowColor.g * root.emissiveStrength,
                     root.glowColor.b * root.emissiveStrength)
                 lighting: PrincipledMaterial.FragmentLighting
-            }
-        }
-
-        Model {
-            source: "#Sphere"
-            scale: Qt.vector3d(root.haloScale, root.haloScale, root.haloScale)
-            materials: PrincipledMaterial {
-                baseColor: Qt.rgba(root.glowColor.r, root.glowColor.g, root.glowColor.b, 0.04)
-                roughness: 1
-                metalness: 0
-                opacity: 0.04 + root.t * 0.1
-                alphaMode: PrincipledMaterial.Blend
-                emissiveFactor: Qt.vector3d(
-                    root.glowColor.r * root.emissiveStrength * 0.2,
-                    root.glowColor.g * root.emissiveStrength * 0.2,
-                    root.glowColor.b * root.emissiveStrength * 0.2)
-                lighting: PrincipledMaterial.NoLighting
             }
         }
     }
