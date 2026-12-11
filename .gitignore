@@ -3,3 +3,6 @@ build/
 *.o
 *.a
 bin/
+*.png
+!demo.png
+*.jpg

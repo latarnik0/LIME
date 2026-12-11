@@ -17,6 +17,8 @@ There are two versions:
 
 ## Current version
 
+![Current state of Lime window](demo.png)
+
 The window is a 2×2 grid under a status bar.
 
 The bar shows hostname, uptime, battery (capacity, status, AC), and kernel version.
