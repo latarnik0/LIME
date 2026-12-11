@@ -30,8 +30,6 @@ set_source_files_properties(qml_gui/IoChart.qml
     PROPERTIES QT_RESOURCE_ALIAS "IoChart.qml")
 set_source_files_properties(qml_gui/RamPillars.qml
     PROPERTIES QT_RESOURCE_ALIAS "RamPillars.qml")
-set_source_files_properties(qml_gui/GpuSphere.qml
-    PROPERTIES QT_RESOURCE_ALIAS "GpuSphere.qml")
 set_source_files_properties(qml_gui/CpuToruses.qml
     PROPERTIES QT_RESOURCE_ALIAS "CpuToruses.qml")
 
@@ -42,7 +40,6 @@ qt_add_qml_module(${PROJECT_NAME}
         qml_gui/Main.qml
         qml_gui/IoChart.qml
         qml_gui/RamPillars.qml
-        qml_gui/GpuSphere.qml
         qml_gui/CpuToruses.qml
 )
 

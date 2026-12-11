@@ -224,13 +224,6 @@ Window {
                                 horizontalAlignment: Text.AlignRight
                             }
                         }
-
-                        GpuSphere {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            usage: root.lime ? root.lime.gpuUsage : 0
-                            available: root.lime ? root.lime.gpuAvailable : false
-                        }
                     }
 
                     ColumnLayout {
